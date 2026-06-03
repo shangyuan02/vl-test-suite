@@ -27,6 +27,7 @@ data/outputs/
 # ========================
 data/images/
 data/videos/
+data/generated/
 
 # ========================
 # IDE

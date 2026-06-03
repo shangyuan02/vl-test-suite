@@ -1,7 +1,6 @@
 import pytest
 from utils.image_gen import generate_image
-from utils.api_client import call_model
-from utils.logger import log_result
+
 
 counts = [1, 5, 10, 20]
 
