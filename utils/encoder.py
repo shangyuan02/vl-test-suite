@@ -1,103 +1,76 @@
 """
-编码工具：Base64转换 + 膨胀率计算
-核心问题：Base64编码会使数据膨胀约 4/3 倍（每3字节→4字符）
+utils/encoder.py
+编码工具：Base64、膨胀率计算、Data URI构建
 """
 
 import base64
-import os
+from pathlib import Path
 
 
-def encode_image_base64(image_path: str) -> str:
+class ImageEncoder:
     """
-    将图片文件转为Base64字符串。
+    图像编码器
+    职责：把图像文件转换为API可接受的格式
+    """
     
-    Returns:
-        纯Base64字符串（不含 data:image/xxx;base64, 前缀）
-    """
-    with open(image_path, "rb") as f:
-        raw_bytes = f.read()
-    return base64.b64encode(raw_bytes).decode('utf-8')
-
-
-def calculate_base64_size(base64_str: str) -> int:
-    """
-    计算Base64字符串的字节大小。
+    def __init__(self):
+        # Base64 膨胀率：每3字节二进制 → 4字节文本，所以是 4/3 ≈ 1.333
+        self.expansion_rate = 4 / 3
     
-    注意：这是字符串在UTF-8编码下的字节数，不是原始数据大小。
-    传输时这个值决定了请求体大小。
-    """
-    return len(base64_str.encode('utf-8'))
-
-
-def calculate_expansion_ratio(original_bytes: int, base64_bytes: int) -> float:
-    """
-    计算Base64膨胀率。
+    def to_base64(self, image_path: str) -> str:
+        """
+        图像文件 → Base64字符串
+        返回纯Base64字符串（不含 data:image 前缀）
+        """
+        with open(image_path, "rb") as f:
+            binary_data = f.read()
+            return base64.b64encode(binary_data).decode("utf-8")
     
-    理论值：4/3 ≈ 1.333
-    实际值可能略高（因为字符串编码开销）
-    """
-    if original_bytes == 0:
-        return 0.0
-    return base64_bytes / original_bytes
-
-
-def build_data_uri(base64_str: str, mime_type: str = "image/jpeg") -> str:
-    """
-    构建完整的Data URI，用于OpenAI SDK的image_url字段。
+    def to_data_uri(self, base64_str: str, mime_type: str = "image/jpeg") -> str:
+        """
+        Base64字符串 → Data URI（API请求用的完整格式）
+        格式：data:image/jpeg;base64,xxxxxx
+        """
+        return f"data:{mime_type};base64,{base64_str}"
     
-    格式：data:image/jpeg;base64,/9j/4AAQ...
-    """
-    return f"data:{mime_type};base64,{base64_str}"
-
-
-def get_file_size_mb(filepath: str) -> float:
-    """获取文件大小（MB）"""
-    return os.path.getsize(filepath) / 1024 / 1024
-
-
-def analyze_encoding_impact(image_path: str) -> dict:
-    """
-    分析一张图片的Base64编码影响。
+    def encode_file(self, image_path: str, mime_type: str = "image/jpeg") -> str:
+        """
+        一步到位：文件 → Data URI
+        这是发送给API的最终格式
+        """
+        b64 = self.to_base64(image_path)
+        return self.to_data_uri(b64, mime_type)
     
-    Returns:
-        {
-            "original_mb": 原始文件大小,
-            "base64_mb": Base64字符串大小,
-            "expansion_ratio": 膨胀率,
-            "data_uri_mb": 完整Data URI大小,
-            "overhead_mb": 协议头开销
+    def calculate_transfer_size(self, file_size_mb: float) -> float:
+        """
+        计算Base64编码后的传输大小
+        实际传输大小 = 文件大小 × 1.333
+        """
+        return file_size_mb * self.expansion_rate
+    
+    def get_mime_type(self, filepath: str) -> str:
+        """
+        根据文件扩展名获取MIME类型
+        """
+        ext = Path(filepath).suffix.lower()
+        mapping = {
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".png": "image/png",
+            ".webp": "image/webp",
+            ".gif": "image/gif",
+            ".bmp": "image/bmp",
+            ".tiff": "image/tiff",
+            ".heic": "image/heic",
         }
-    """
-    original_bytes = os.path.getsize(image_path)
-    b64_str = encode_image_base64(image_path)
-    b64_bytes = calculate_base64_size(b64_str)
-    data_uri = build_data_uri(b64_str)
-    data_uri_bytes = len(data_uri.encode('utf-8'))
+        return mapping.get(ext, "image/jpeg")
     
-    return {
-        "original_mb": round(original_bytes / 1024 / 1024, 2),
-        "base64_mb": round(b64_bytes / 1024 / 1024, 2),
-        "expansion_ratio": round(calculate_expansion_ratio(original_bytes, b64_bytes), 3),
-        "data_uri_mb": round(data_uri_bytes / 1024 / 1024, 2),
-        "overhead_mb": round((data_uri_bytes - b64_bytes) / 1024 / 1024, 4)
-    }
-
-
-# ===== 测试入口 =====
-if __name__ == "__main__":
-    from image_gen import generate_image
-    
-    print("=" * 60)
-    print("Base64编码膨胀分析")
-    print("=" * 60)
-    
-    for target_mb in [1, 5, 10, 15, 20]:
-        path = generate_image(target_size_mb=target_mb, fmt="JPEG")
-        analysis = analyze_encoding_impact(path)
-        
-        print(f"\n目标: {target_mb}MB")
-        print(f"  原始文件: {analysis['original_mb']}MB")
-        print(f"  Base64后: {analysis['base64_mb']}MB")
-        print(f"  膨胀率: {analysis['expansion_ratio']}x")
-        print(f"  Data URI: {analysis['data_uri_mb']}MB")
-        print(f"  协议头开销: {analysis['overhead_mb']}MB")
+    ##todo 上传到OSS
+    def to_url(self, image_path: str) -> str:
+        """
+        本地文件 → URL（一期简化版）
+        实际使用需要部署临时文件服务器或上传到OSS
+        这里返回 file:// 协议路径（仅部分环境支持）
+        """
+        abs_path = Path(image_path).resolve()
+        return f"file://{abs_path}"
