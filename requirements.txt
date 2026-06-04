@@ -1,5 +1,7 @@
-pytest 
-requests 
-pillow 
-python-dotenv 
-tqdm
+openai #>=1.30.0          # OpenAI SDK，兼容格式调用
+PyYAML #>=6.0             # YAML配置文件解析
+Pillow #>=10.0.0          # 图像处理
+python-dotenv #>=1.0.0    # 环境变量加载
+
+# 测试框架
+pytest #>=8.0.0           # 测试执行
