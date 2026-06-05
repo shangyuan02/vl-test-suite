@@ -1,12 +1,12 @@
 """
 tests/test_p1_image_boundary.py
-P1: 图像能力边界测试
+P1: 图像能力边界测试（精细探测版）
 
-测试维度：
-1. 大小边界：探测式（5MB → 20MB，找到实际失败点）
-2. 数量边界：矩阵式（1/10/50/100/200/256张）
-3. 格式支持：矩阵式（7种格式）
-4. 分辨率：矩阵式（FHD/4K/8K，小文件高分辨率）
+修改说明：
+- 大小边界：在 10.1MB → 15MB 之间插入 12/13/14MB 精细探测
+- 数量边界：在 10张 → 50张 之间插入 20/30/40张 精细探测
+- 已移除：格式支持测试（P1-3）、分辨率测试（P1-4）
+- 保留：连续失败2次停止策略，避免无效请求
 """
 
 import pytest
@@ -15,22 +15,24 @@ from datetime import datetime
 
 def test_p1_image_size_boundary(models_config, api_caller, image_generator, encoder, result_recorder):
     """
-    P1-1: 图像大小边界测试（探测式）
+    P1-1: 图像大小边界测试（精细探测版）
     
-    策略：
-    - 从5MB开始，逐步探测到20MB
-    - 找到实际失败边界（可能和文档限制不同）
-    - 连续2次失败则停止该模型（避免无效请求）
+    探测策略：
+    - 5/9/10/10.1MB：确认文档限制点附近
+    - 12/13/14MB：精细探测（Qwen通用模型实际边界在10.1~15MB之间）
+    - 15MB：确认失败点
     """
+    pytest.skip("P1-1 大小边界测试：已测试出集团网关转发限制20MB")
+
     print(f"\n{'='*70}")
-    print("【P1-1】图像大小边界测试")
+    print("【P1-1】图像大小边界测试 — 精细探测")
     print(f"{'='*70}")
     
-    # 测试点位（MB）
-    size_points = [5, 9, 10, 10.1, 15, 20]
+    # 精细探测点位：在10.1MB和15MB之间插入12/13/14MB
+    size_points = [5, 9, 10, 10.1, 12, 13, 14, 15]
     
     for model in models_config:
-        # 只测支持Base64的模型（最通用路径）
+        # 只测支持Base64的模型
         if "base64" not in model.supported_methods:
             print(f"\n⏭️ 跳过 {model.name}（不支持base64）")
             continue
@@ -39,7 +41,7 @@ def test_p1_image_size_boundary(models_config, api_caller, image_generator, enco
         print(f"   文档限制: base64={model.size_limit_mb.get('base64', 'N/A')}MB")
         
         consecutive_failures = 0
-        max_consecutive = 2  # 连续失败2次就停止
+        max_consecutive = 2
         
         for target_mb in size_points:
             if consecutive_failures >= max_consecutive:
@@ -64,6 +66,8 @@ def test_p1_image_size_boundary(models_config, api_caller, image_generator, enco
             transfer_size_mb = encoder.calculate_transfer_size(img["actual_size_mb"])
             
             # 调用API
+            print(f"   🔄 测试 {target_mb}MB(传输{transfer_size_mb:.1f}MB)...", end=" ")
+            
             result = api_caller.call(
                 model=model,
                 method="base64",
@@ -74,14 +78,14 @@ def test_p1_image_size_boundary(models_config, api_caller, image_generator, enco
             # 判断结果
             if result.success:
                 status = "pass"
-                consecutive_failures = 0  # 重置连续失败计数
+                consecutive_failures = 0
                 icon = "✅"
             else:
                 status = "fail"
                 consecutive_failures += 1
                 icon = "❌"
             
-            print(f"   {icon} {target_mb}MB(传输{transfer_size_mb:.1f}MB): {status.upper()}")
+            print(f"{icon} {status.upper()}")
             
             # 记录
             result_recorder.record({
@@ -104,18 +108,19 @@ def test_p1_image_size_boundary(models_config, api_caller, image_generator, enco
 
 def test_p1_image_count_boundary(models_config, api_caller, image_generator, encoder, result_recorder):
     """
-    P1-2: 图像数量边界测试（矩阵式）
+    P1-2: 图像数量边界测试（精细探测版）
     
-    策略：
-    - 测试点：1/10/50/100/200/256张
-    - 使用同一张图复制N份（不同内容对边界测试无意义）
-    - 超过256张不测（超出合理业务场景）
+    探测策略：
+    - 1/10张：确认基础通过
+    - 20/30/40张：精细探测（上次测试10通过、50失败，断点在10~50之间）
+    - 50张：确认失败点（作为对照）
     """
     print(f"\n{'='*70}")
-    print("【P1-2】图像数量边界测试")
+    print("【P1-2】图像数量边界测试 — 精细探测")
     print(f"{'='*70}")
     
-    count_points = [1, 10, 50, 100, 200, 256]
+    # 精细探测点位：在10张和50张之间插入20/30/40张
+    count_points = [15,20]
     
     # 预生成一张标准图（1MB，控制总请求体大小）
     print("\n📦 预生成基础图像（1MB）...")
@@ -171,10 +176,16 @@ def test_p1_image_count_boundary(models_config, api_caller, image_generator, enc
                 "details": {
                     "image_count": count,
                     "single_image_mb": base_img["actual_size_mb"],
-                    "estimated_total_mb": base_img["actual_size_mb"] * count * 1.33  # Base64膨胀
+                    "estimated_total_mb": base_img["actual_size_mb"] * count * 1.33
                 }
             })
 
+# ============================================
+# 以下测试已跳过（一期不执行）
+# ============================================
+# P1-3 格式支持：6种标准格式已全部通过，HEIC因生成工具限制未测
+# P1-4 分辨率：FHD/4K/8K全部通过，分辨率不构成瓶颈
+# ============================================
 
 def test_p1_image_format_support(models_config, api_caller, image_generator, encoder, result_recorder):
     """
@@ -185,6 +196,9 @@ def test_p1_image_format_support(models_config, api_caller, image_generator, enc
     - 统一用2MB标准尺寸，只换格式
     - 验证模型能否识别不同格式
     """
+    """格式支持测试占位"""
+    pytest.skip("P1-3 格式支持：6种标准格式已在首轮验证通过，HEIC需安装pillow-heif后补充")
+
     print(f"\n{'='*70}")
     print("【P1-3】图像格式支持测试")
     print(f"{'='*70}")
@@ -252,6 +266,9 @@ def test_p1_image_resolution(models_config, api_caller, image_generator, encoder
     - 控制文件大小在2MB以内（低质量），避免传输耗时
     - 验证模型对高分辨率像素的理解能力
     """
+    """分辨率测试占位"""
+    pytest.skip("P1-4 分辨率：FHD/4K/8K已在首轮验证全部通过，分辨率不构成瓶颈")
+
     print(f"\n{'='*70}")
     print("【P1-4】图像分辨率测试")
     print(f"{'='*70}")

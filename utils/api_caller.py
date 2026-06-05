@@ -103,18 +103,55 @@ class UnifiedAPICaller:
     
     def _parse_malformed_response(self, raw: str) -> Optional[str]:
         """
-        解析非标准响应（如 SSE data: 前缀的 JSON 字符串）
+        解析 SSE 流式字符串（支持多行）
         用于兼容集团转发层配置异常的模型（如 vl-plus）
         
         返回：提取出的文本内容，或 None（解析失败）
         """
         text = raw.strip()
         
-        # 去掉 SSE data: 前缀
+        # 处理多行 SSE：按行拆分，逐行解析
+        if "\n" in text or text.startswith("data:"):
+            lines = text.split("\n")
+            contents = []
+            
+            for line in lines:
+                line = line.strip()
+                if not line.startswith("data:"):
+                    continue
+                if line == "data:[DONE]":
+                    break
+                
+                json_str = line[5:].strip()
+                try:
+                    data = json.loads(json_str)
+                except json.JSONDecodeError:
+                    continue
+                
+                choices = data.get("choices", [])
+                if not choices:
+                    continue
+                
+                choice = choices[0]
+                # 流式 chunk 格式：delta.content
+                if "delta" in choice:
+                    content = choice["delta"].get("content", "")
+                    if content:
+                        contents.append(content)
+                # 标准格式：message.content
+                elif "message" in choice:
+                    content = choice["message"].get("content", "")
+                    if content:
+                        contents.append(content)
+            
+            # 合并所有内容块
+            full_text = "".join(contents)
+            return full_text if full_text else ""  # 空字符串表示结构正常但内容为空
+        
+        # 单行处理（兼容旧逻辑）
         if text.startswith("data:"):
             text = text[5:].strip()
         
-        # 尝试 JSON 解析
         try:
             data = json.loads(text)
         except json.JSONDecodeError:
@@ -125,12 +162,8 @@ class UnifiedAPICaller:
             return None
         
         choice = choices[0]
-        
-        # 流式 chunk 格式：delta.content
         if "delta" in choice:
             return choice["delta"].get("content", "")
-        
-        # 标准格式：message.content
         if "message" in choice:
             return choice["message"].get("content", "")
         

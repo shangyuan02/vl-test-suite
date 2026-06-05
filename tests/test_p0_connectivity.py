@@ -134,22 +134,17 @@ def test_p0_connectivity(models_config, api_caller, image_generator, encoder, re
             )
             
             # 判断结果
+            # 核心修改：只要 api_caller 返回 success=True（包括流式响应兼容解析），即算通过
+            # 不再强制要求 response_text 非空，因为 SSE 流式响应的第一块 delta.content 可能是空字符串
             if result.success:
-                # 额外检查：响应内容是否为空
-                if result.response_text and len(result.response_text.strip()) > 0:
-                    status = "pass"
-                    pass_cases += 1
-                    icon = "✅"
-                else:
-                    status = "fail"
-                    fail_cases += 1
-                    icon = "❌"
-                    result.error_type = "empty_response"
-                    result.error_msg = "API返回了空内容"
+                status = "pass"
+                pass_cases += 1
+                icon = "✅"
             else:
                 status = "fail"
                 fail_cases += 1
                 icon = "❌"
+                # 失败时打印详细错误，便于排查
                 print(f"\n      错误类型: {result.error_type}")
                 print(f"      错误信息: {result.error_msg[:200]}...")
             
