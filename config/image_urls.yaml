@@ -1,0 +1,19 @@
+# ============================================
+# 图床 URL 资源配置
+# 由测试人员手动上传图片到图床后填入
+# ============================================
+
+size_boundary:
+  # 大小边界测试用图（JPEG 格式，1920x1080）
+  1MB:    "https://imagetourl.cloud/x3zvde8h.jpg"
+  5MB:    "https://imagetourl.cloud/s0kah8ow.jpg"
+  9MB:    "https://r2.image-upload.app/tyImg/2LA9QdQ9.jpg"
+  10MB:   "https://r2.image-upload.app/tyImg/SsSv7Zko.jpg"
+  10.1MB: "https://img.remit.ee/api/file/BQACAgUAAyEGAASHRsPbAAEVK45qJloqrl3zpGyJQ53KYQcknGkz5AACKS0AApLWMVUN1Wbf6GVq-jsE.jpg"
+  14MB:   "https://img.remit.ee/api/file/BQACAgUAAyEGAASHRsPbAAEVK4tqJloH14fluOpc-KzUFoo-iQ6x6QACJi0AApLWMVWenzHDhvIFXzsE.jpg"
+  15MB:   "https://img.remit.ee/api/file/BQACAgUAAyEGAASHRsPbAAEVK3BqJljkS2dmxZyKBe60n9k9H83R9gACCi0AApLWMVXV3dr0lHyQ-jsE.jpg"
+  20MB:   "https://img.remit.ee/api/file/BQACAgUAAyEGAASHRsPbAAEVK35qJll5X67oeNErn0pIujAIZE91GQACGC0AApLWMVV72BMAAaOZz_Y7BA.jpg"
+
+count_boundary:
+  # 数量边界测试用图（1MB 标准图，复制 N 次 URL 即可）
+  base_url: "https://imagetourl.cloud/x3zvde8h.jpg"

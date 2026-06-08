@@ -25,6 +25,7 @@ data/outputs/
 # ========================
 # 测试数据（建议忽略）
 # ========================
+data/
 data/images/
 data/videos/
 data/generated/

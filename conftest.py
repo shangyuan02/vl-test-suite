@@ -51,6 +51,24 @@ def models_config():
     print(f"\n[conftest] 成功加载 {len(models)} 个模型")
     return models
 
+@pytest.fixture(scope="session")
+def image_urls():
+    """
+    加载图床URL配置
+    用于URL方式的图像边界测试
+    """
+    import yaml
+    url_path = Path(__file__).resolve().parent / "config" / "image_urls.yaml"
+    if not url_path.exists():
+        raise FileNotFoundError(
+            f"\n{'='*50}\n"
+            f"找不到图床URL配置：{url_path}\n"
+            f"{'='*50}\n"
+            f"请创建 config/image_urls.yaml 并填入图床URL\n"
+            f"{'='*50}"
+        )
+    with open(url_path, encoding="utf-8") as f:
+        return yaml.safe_load(f)
 
 # ============================================
 # Fixture：工具实例

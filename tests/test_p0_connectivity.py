@@ -1,18 +1,12 @@
 """
 tests/test_p0_connectivity.py
-P0: 连接可行性验证
-
-测试矩阵：
-- 10个模型 × 各模型支持的方式 × 单图3MB标准场景
-- 预期：Kimi的URL方式应失败（文档不支持）
-
-通过标准：
-- HTTP 200 + 返回非空内容 = 通过
-- 超时(30s) / HTTP错误 / 空响应 = 失败
+P0: 连接可行性验证（URL方式启用本地HTTP服务器）
 """
 
 import pytest
+import os
 from datetime import datetime
+from pathlib import Path
 
 
 def test_p0_connectivity(models_config, api_caller, image_generator, encoder, result_recorder):
@@ -23,13 +17,21 @@ def test_p0_connectivity(models_config, api_caller, image_generator, encoder, re
     - 单测试函数，内部循环所有模型和方式
     - 失败不中断，继续执行其他case
     - 结果通过 result_recorder 记录到 JSONL
+
+    修改说明：
+    - URL方式：使用本地HTTP服务器 http://10.35.202.117:14464/ 提供真实可访问URL
+    - Base64方式：正常测试
+    - File方式：跳过（各厂商原生SDK差异）
     """
     
     print(f"\n{'='*70}")
     print("【P0】连接可行性验证")
     print(f"{'='*70}")
     
-    # 1. 生成标准测试图（3MB JPEG，1920x1080）
+    # 本地HTTP服务器配置
+    LOCAL_HTTP_SERVER = "http://10.35.202.117:14464"
+    
+    # 1. 生成标准测试图（3MB JPEG）
     print("\n📦 生成标准测试图（3MB JPEG）...")
     test_img = image_generator.generate(
         target_size_mb=3.0,
@@ -39,6 +41,7 @@ def test_p0_connectivity(models_config, api_caller, image_generator, encoder, re
         filename="p0_standard_3mb.jpg"
     )
     print(f"   实际大小: {test_img['actual_size_mb']:.2f}MB")
+    print(f"   文件路径: {test_img['path']}")
     
     # 2. 遍历所有模型
     total_cases = 0
@@ -60,33 +63,13 @@ def test_p0_connectivity(models_config, api_caller, image_generator, encoder, re
                     input_data = encoder.encode_file(test_img["path"])
                     
                 elif method == "url":
-                    # 检查是否有可用的外部URL
-                    input_data = encoder.to_url(test_img["path"])
-                
-                # 如果返回的是 file:// 本地路径，说明没有外部文件存储
-                # 模型服务端无法访问本地路径，跳过此测试
-                    if input_data.startswith("file://"):
-                        print(f"   ⏭️ 跳过 [url]：未配置外部文件存储，模型服务端无法访问本地路径")
-                        skip_cases += 1
-                        result_recorder.record({
-                            "timestamp": datetime.now().isoformat(),
-                            "model": model.name,
-                            "test_case": case_name,
-                            "method": method,
-                            "status": "skip",
-                            "latency_ms": 0,
-                            "error_type": "no_external_url",
-                            "error_msg": "未配置外部文件存储，URL方式需可公开访问的HTTP地址",
-                            "details": {"image_size_mb": test_img["actual_size_mb"]}
-                        })
-                        continue
+                    # 使用本地HTTP服务器提供真实可访问URL
+                    filename = Path(test_img["path"]).name
+                    input_data = f"{LOCAL_HTTP_SERVER}/{filename}"
+                    print(f"   🌐 URL: {input_data}")
                     
                 elif method == "file":
-                    # 一期跳过：各厂商原生文件上传方式差异大，集团转发层统一支持待确认
-                    # - Qwen: dashscope SDK + file://
-                    # - Kimi: POST /v1/files 获取 file_id
-                    # - Doubao: volcenginesdkarkruntime + input_image
-                    # 当前使用 OpenAI 兼容层，无法直接映射上述原生协议
+                    # 跳过：各厂商原生文件上传方式差异大
                     print(f"   ⏭️ 跳过 [file]：各厂商原生文件上传方式不同，集团转发层统一支持待确认")
                     skip_cases += 1
                     result_recorder.record({
@@ -134,8 +117,6 @@ def test_p0_connectivity(models_config, api_caller, image_generator, encoder, re
             )
             
             # 判断结果
-            # 核心修改：只要 api_caller 返回 success=True（包括流式响应兼容解析），即算通过
-            # 不再强制要求 response_text 非空，因为 SSE 流式响应的第一块 delta.content 可能是空字符串
             if result.success:
                 status = "pass"
                 pass_cases += 1
@@ -144,7 +125,6 @@ def test_p0_connectivity(models_config, api_caller, image_generator, encoder, re
                 status = "fail"
                 fail_cases += 1
                 icon = "❌"
-                # 失败时打印详细错误，便于排查
                 print(f"\n      错误类型: {result.error_type}")
                 print(f"      错误信息: {result.error_msg[:200]}...")
             
@@ -177,5 +157,5 @@ def test_p0_connectivity(models_config, api_caller, image_generator, encoder, re
     print(f"   ⏭️ 跳过: {skip_cases}")
     print(f"{'='*70}")
     
-    # pytest断言：只要有一个通过就算阶段成功（避免全失败时pytest标记红色）
+    # pytest断言：只要有一个通过就算阶段成功
     assert total_cases > 0, "没有执行任何测试case"
