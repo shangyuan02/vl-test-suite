@@ -33,12 +33,17 @@ class ImageEncoder:
         """
         return f"data:{mime_type};base64,{base64_str}"
     
-    def encode_file(self, image_path: str, mime_type: str = "image/jpeg") -> str:
+    def encode_file(self, image_path: str, mime_type: str = None) -> str:
         """
         一步到位：文件 → Data URI
-        这是发送给API的最终格式
+        自动根据文件扩展名推断 MIME 类型（.mp4 → video/mp4, .jpg → image/jpeg）
         """
         b64 = self.to_base64(image_path)
+        
+        # 如果未指定 mime_type，自动推断
+        if mime_type is None:
+            mime_type = self.get_mime_type(image_path)
+        
         return self.to_data_uri(b64, mime_type)
     
     def calculate_transfer_size(self, file_size_mb: float) -> float:
@@ -62,6 +67,7 @@ class ImageEncoder:
             ".bmp": "image/bmp",
             ".tiff": "image/tiff",
             ".heic": "image/heic",
+            ".mp4": "video/mp4", 
         }
         return mapping.get(ext, "image/jpeg")
     

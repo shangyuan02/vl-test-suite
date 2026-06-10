@@ -16,4 +16,4 @@ size_boundary:
 
 count_boundary:
   # 数量边界测试用图（1MB 标准图，复制 N 次 URL 即可）
-  base_url: "https://imagetourl.cloud/x3zvde8h.jpg"
+  base_url: "https://imagetourl.cloud/a2yvkc29.png"

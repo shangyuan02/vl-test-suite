@@ -11,7 +11,7 @@ from utils.image_gen import ImageGenerator
 
 def main():
     # 目标大小列表（MB）
-    sizes = [ 19.5]
+    sizes = [0.5]
     
     # 使用指定输出目录
     output_dir = "data/gen_copy"

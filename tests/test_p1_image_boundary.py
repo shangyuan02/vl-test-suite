@@ -22,7 +22,7 @@ def test_p1_image_size_boundary(models_config, api_caller, image_generator, enco
     - 12/13/14MB：精细探测（Qwen通用模型实际边界在10.1~15MB之间）
     - 15MB：确认失败点
     """
-    pytest.skip("P1-1 大小边界测试：已测试出集团网关转发限制20MB")
+    # pytest.skip("P1-1 大小边界测试：已测试出集团网关转发限制20MB")
 
     print(f"\n{'='*70}")
     print("【P1-1】图像大小边界测试 — 精细探测")
@@ -120,7 +120,7 @@ def test_p1_image_count_boundary(models_config, api_caller, image_generator, enc
     print(f"{'='*70}")
     
     # 精细探测点位：在10张和50张之间插入20/30/40张
-    count_points = [15,20]
+    count_points = [1,10,14,15,20,]
     
     # 预生成一张标准图（1MB，控制总请求体大小）
     print("\n📦 预生成基础图像（1MB）...")
@@ -197,7 +197,7 @@ def test_p1_image_format_support(models_config, api_caller, image_generator, enc
     - 验证模型能否识别不同格式
     """
     """格式支持测试占位"""
-    pytest.skip("P1-3 格式支持：6种标准格式已在首轮验证通过，HEIC需安装pillow-heif后补充")
+    # pytest.skip("P1-3 格式支持：6种标准格式已在首轮验证通过，HEIC需安装pillow-heif后补充")
 
     print(f"\n{'='*70}")
     print("【P1-3】图像格式支持测试")
@@ -267,7 +267,7 @@ def test_p1_image_resolution(models_config, api_caller, image_generator, encoder
     - 验证模型对高分辨率像素的理解能力
     """
     """分辨率测试占位"""
-    pytest.skip("P1-4 分辨率：FHD/4K/8K已在首轮验证全部通过，分辨率不构成瓶颈")
+    # pytest.skip("P1-4 分辨率：FHD/4K/8K已在首轮验证全部通过，分辨率不构成瓶颈")
 
     print(f"\n{'='*70}")
     print("【P1-4】图像分辨率测试")

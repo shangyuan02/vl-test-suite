@@ -40,6 +40,17 @@ class UnifiedAPICaller:
             )
             
             content = self._build_content(method, image_data, prompt)
+
+            # ===== 关键 DEBUG：打印实际请求体 =====
+            # import json
+            # payload = {
+            #     "model": "default",  # 注意这里
+            #     "messages": [{"role": "user", "content": content}],
+            #     "max_tokens": 200
+            # }
+            # print(f"\n[DEBUG] 实际请求体前200字符:")
+            # print(json.dumps(payload, ensure_ascii=False)[:200])
+            # =====================================
             
             response = client.chat.completions.create(
                 model="default",
@@ -169,21 +180,71 @@ class UnifiedAPICaller:
         
         return None
     
-    def _build_content(self, method, image_data, prompt):
-        """构建消息内容（同之前）"""
+    def _build_content(self, method: str, image_data, prompt: str):
+        """
+        构建OpenAI格式的content列表
+        关键修改：区分图片(image_url)和视频(video_url)
+        """
         content = [{"type": "text", "text": prompt}]
-        images = [image_data] if isinstance(image_data, str) else image_data
         
-        for img in images:
+        # 统一转为列表
+        items = [image_data] if isinstance(image_data, str) else image_data
+        
+        for item in items:
+            # 判断是视频还是图片
+            is_video = self._is_video(item)
+            
+            # 选择正确的类型键
+            type_key = "video_url" if is_video else "image_url"
+            
             if method == "base64":
-                content.append({"type": "image_url", "image_url": {"url": img}})
+                # 如果已经是完整 Data URI（如 data:video/mp4;base64,...），直接透传
+                if isinstance(item, str) and item.startswith("data:"):
+                    content.append({
+                        "type": type_key,
+                        type_key: {"url": item}
+                    })
+                else:
+                    # 纯 base64 字符串，包装成 Data URI
+                    mime = "video/mp4" if is_video else "image/jpeg"
+                    content.append({
+                        "type": type_key,
+                        type_key: {"url": f"data:{mime};base64,{item}"}
+                    })
+                    
             elif method == "url":
-                content.append({"type": "image_url", "image_url": {"url": img}})
+                content.append({
+                    "type": type_key,
+                    type_key: {"url": item}
+                })
+                
             elif method == "file":
-                content.append({"type": "image_url", "image_url": {"url": f"file://{img}"}})
+                content.append({
+                    "type": type_key,
+                    type_key: {"url": f"file://{item}"}
+                })
         
         return content
     
+    def _is_video(self, item: str) -> bool:
+        """
+        判断传入的是视频还是图片
+        依据：Data URI 前缀、文件扩展名
+        """
+        if not isinstance(item, str):
+            return False
+        
+        # 1. Data URI 以 data:video/ 开头
+        if item.startswith("data:video/"):
+            return True
+        
+        # 2. URL/文件路径以视频扩展名结尾
+        video_exts = [".mp4", ".mov", ".avi", ".mkv", ".flv", ".wmv", ".webm"]
+        lower = item.lower()
+        if any(lower.endswith(ext) for ext in video_exts):
+            return True
+        
+        return False
     def _classify_api_error(self, error: APIError) -> str:
         msg = str(error).lower()
         status_code = getattr(error, 'status_code', None) or 0

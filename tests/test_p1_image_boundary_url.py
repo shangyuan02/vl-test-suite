@@ -12,7 +12,7 @@ P1: 图像能力边界测试 — URL 方式
 
 import pytest
 from datetime import datetime
-
+from utils.api_caller import UnifiedAPICaller  # ← 新增导入
 
 def test_p1_image_size_boundary_url(models_config, api_caller, image_urls, result_recorder):
     """
@@ -25,6 +25,8 @@ def test_p1_image_size_boundary_url(models_config, api_caller, image_urls, resul
     print("【P1-1-URL】图像大小边界测试 — URL方式")
     print(f"{'='*70}")
     
+    pytest.skip("P1-1 大小边界测试：已测试到图床限制")
+
     size_urls = image_urls.get("size_boundary", {})
     
     # 测试点位与配置键映射
@@ -114,13 +116,17 @@ def test_p1_image_count_boundary_url(models_config, api_caller, image_urls, resu
     print("【P1-2-URL】图像数量边界测试 — URL方式")
     print(f"{'='*70}")
     
-    count_points = [10, 20, 40, 80]
+    count_points = [5,30,55,60,80]
     base_url = image_urls.get("count_boundary", {}).get("base_url")
     
     if not base_url:
         print("⚠️ 未配置 count_boundary.base_url，请在 config/image_urls.yaml 中填入1MB图的URL")
         pytest.skip("缺少数量边界URL配置")
         return
+    
+    # 关键修改：创建大数量专用 caller，超时 120 秒
+    caller_long = UnifiedAPICaller(timeout=120)
+    print("⏱️ 大数量测试（≥40张）使用 120 秒超时")
     
     for model in models_config:
         if "url" not in model.supported_methods:
@@ -129,12 +135,14 @@ def test_p1_image_count_boundary_url(models_config, api_caller, image_urls, resu
         print(f"\n【模型】{model.name} (上下文窗口: {model.context_window} tokens)")
         
         for count in count_points:
-            # 复制同一个URL N次（不同内容对边界测试无意义）
             urls = [base_url] * count
             
-            print(f"   🔄 测试 {count} 张图（同URL复制{count}次）...", end=" ")
+            print(f"   🔄 测试 {count} 张图...", end=" ")
             
-            result = api_caller.call(
+            # 关键修改：根据数量选择 caller
+            caller = caller_long if count >= 40 else api_caller
+            
+            result = caller.call(
                 model=model,
                 method="url",
                 image_data=urls,
@@ -164,6 +172,6 @@ def test_p1_image_count_boundary_url(models_config, api_caller, image_urls, resu
                 "details": {
                     "image_count": count,
                     "single_image_url": base_url,
-                    "estimated_total_mb": count * 1.33  # 假设每张1MB，下载后处理
+                    "estimated_total_mb": count * 1.0  # 假设每张1MB
                 }
             })
