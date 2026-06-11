@@ -116,7 +116,7 @@ def test_p1_image_count_boundary_url(models_config, api_caller, image_urls, resu
     print("【P1-2-URL】图像数量边界测试 — URL方式")
     print(f"{'='*70}")
     
-    count_points = [5,30,55,60,80]
+    count_points = [1,5,30,55,60,80]
     base_url = image_urls.get("count_boundary", {}).get("base_url")
     
     if not base_url:

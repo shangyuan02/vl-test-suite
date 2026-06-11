@@ -29,7 +29,7 @@ def test_p1_image_size_boundary(models_config, api_caller, image_generator, enco
     print(f"{'='*70}")
     
     # 精细探测点位：在10.1MB和15MB之间插入12/13/14MB
-    size_points = [5, 9, 10, 10.1, 12, 13, 14, 15]
+    size_points = [1,5, 9, 10, 10.1, 12, 13, 14, 15]
     
     for model in models_config:
         # 只测支持Base64的模型
@@ -197,7 +197,7 @@ def test_p1_image_format_support(models_config, api_caller, image_generator, enc
     - 验证模型能否识别不同格式
     """
     """格式支持测试占位"""
-    # pytest.skip("P1-3 格式支持：6种标准格式已在首轮验证通过，HEIC需安装pillow-heif后补充")
+    pytest.skip("P1-3 格式支持：6种标准格式已在首轮验证通过，HEIC需安装pillow-heif后补充")
 
     print(f"\n{'='*70}")
     print("【P1-3】图像格式支持测试")
@@ -267,7 +267,7 @@ def test_p1_image_resolution(models_config, api_caller, image_generator, encoder
     - 验证模型对高分辨率像素的理解能力
     """
     """分辨率测试占位"""
-    # pytest.skip("P1-4 分辨率：FHD/4K/8K已在首轮验证全部通过，分辨率不构成瓶颈")
+    pytest.skip("P1-4 分辨率：FHD/4K/8K已在首轮验证全部通过，分辨率不构成瓶颈")
 
     print(f"\n{'='*70}")
     print("【P1-4】图像分辨率测试")

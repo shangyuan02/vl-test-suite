@@ -78,7 +78,7 @@ def generate_video(target_mb: float, duration: int = 30, resolution: str = "1920
 
 
 def main():
-    targets = [1, 5, 10, 12, 15]
+    targets = [0.3]
     
     print("=" * 50)
     print("批量生成测试视频（-fs 硬限制版）")

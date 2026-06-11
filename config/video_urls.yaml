@@ -1,0 +1,19 @@
+# ============================================
+# 视频图床 URL 资源配置
+# ============================================
+
+size_boundary:
+  1MB:    "https://videotourl.com/videos/1781054442474-c9d8464b-3be2-4527-998f-a299cf446a8e.mp4"
+  5MB:    "https://videotourl.com/videos/1781055392793-e808eaa8-ad0d-40ec-b744-21c5a88f2e54.mp4"
+  10MB:   "https://videotourl.com/videos/1781055454816-5c28f802-20cf-463d-92c4-2f9c1e3fe5e2.mp4"
+  12MB:   "https://videotourl.com/videos/1781055527496-c58750a3-ed0d-4857-b3c7-1e53ea29239d.mp4"
+  15MB:   "https://videotourl.com/videos/1781055569998-bb9d46d1-0a24-404e-b787-308e8dd3e05b.mp4"
+  20MB:   "https://videotourl.com/videos/1781060656035-21a8e393-41ba-40c5-87d4-153e30745391.mp4"  # 可选，如果图床支持
+  36MB:   "https://videotourl.com/videos/1781056075683-7c88bc08-2b84-4ae3-9b59-762e9dd81b17.mp4"
+
+connectivity:
+  # 连通性测试用（1MB视频）
+  1MB:    "https://videotourl.com/videos/1781054442474-c9d8464b-3be2-4527-998f-a299cf446a8e.mp4"
+count_boundary:
+  # P2-Video-URL 数量边界测试用（1MB视频，复制N次）
+  base_url: "https://videotourl.com/videos/1781054442474-c9d8464b-3be2-4527-998f-a299cf446a8e.mp4"
