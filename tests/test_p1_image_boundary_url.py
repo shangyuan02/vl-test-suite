@@ -25,7 +25,7 @@ def test_p1_image_size_boundary_url(models_config, api_caller, image_urls, resul
     print("【P1-1-URL】图像大小边界测试 — URL方式")
     print(f"{'='*70}")
     
-    pytest.skip("P1-1 大小边界测试：已测试到图床限制")
+    # pytest.skip("P1-1 大小边界测试：已测试到图床限制")
 
     size_urls = image_urls.get("size_boundary", {})
     

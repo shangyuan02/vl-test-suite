@@ -30,7 +30,7 @@ def test_p2_video_size_boundary(models_config, encoder, result_recorder):
     print("【P2-1】视频大小边界测试 — Base64方式")
     print(f"{'='*70}")
     
-    pytest.skip("大小边界已通过，跳过")
+    # pytest.skip("大小边界已通过，跳过")
 
     # 视频专用 caller：120 秒超时
     video_caller = UnifiedAPICaller(timeout=120)
@@ -148,7 +148,7 @@ def test_p2_video_count_boundary(models_config, encoder, result_recorder):
     print("【P2-2】视频数量边界测试 — Base64方式")
     print(f"{'='*70}")
     
-    pytest.skip("太耗时了，先不管")
+    # pytest.skip("太耗时了，先不管")
 
     # 视频专用 caller
     video_caller = UnifiedAPICaller(timeout=120)
